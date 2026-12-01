@@ -55,8 +55,8 @@ describe("notesForPrompt", () => {
     const long = "x".repeat(9_000) + "NEWEST";
     const out = notesForPrompt(long)!;
     expect(out.startsWith("Notes from earlier Code Hands runs")).toBe(true);
-    expect(out.endsWith("NEWEST")).toBe(true);
-    expect(out.length).toBeLessThan(6_200);
+    expect(out.endsWith("NEWEST\n</repo_notes>")).toBe(true); // the fence closes right after the newest note
+    expect(out.length).toBeLessThan(6_400);                   // was 6_200: the tags and the "data" sentence add about 150
   });
 });
 

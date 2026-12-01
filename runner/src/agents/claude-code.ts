@@ -4,8 +4,9 @@ import { providerFailure, rateLimitRejected } from "./provider-status.js";
 
 // Week 1 guide, section 4. Flags checked against Claude Code 2.1.280.
 
-// Claude picks PowerShell on Windows, so both shells get the same one command.
-// --strict-mcp-config keeps the user's own connectors (Gmail, GitHub …) out of agent runs.
+// Only the person's own settings. A repo's .claude/settings.json can carry hooks, and a hook is a command that runs
+// on this machine, outside the sandbox, before the agent does anything. Checked for real: see Task 6.
+export const SETTING_SOURCES = "user";
 const ALLOWED_TOOLS = "Read,Edit,Write,Glob,Grep,Bash(npm test:*),PowerShell(npm test:*)";
 
 export function claudeArgs(o: StartOptions, notes?: string): string[] {
@@ -16,6 +17,7 @@ export function claudeArgs(o: StartOptions, notes?: string): string[] {
     "--permission-mode", "acceptEdits",
     "--allowedTools", ALLOWED_TOOLS,
     "--strict-mcp-config",
+    "--setting-sources", SETTING_SOURCES,
     "--max-budget-usd", String(o.budgetUsd ?? 0.5),
   ];
   if (o.model) args.push("--model", o.model);
@@ -31,7 +33,8 @@ export function claudeResumeArgs(sessionId: string, prompt: string, budgetUsd = 
     "--permission-mode", "acceptEdits",
     "--allowedTools", ALLOWED_TOOLS,
     "--strict-mcp-config",
-    "--max-budget-usd", String(budgetUsd),
+    "--setting-sources", SETTING_SOURCES,
+    "--max-budget-usd", String(budgetUsd ?? 0.5),
   ];
 }
 

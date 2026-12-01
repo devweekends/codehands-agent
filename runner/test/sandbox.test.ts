@@ -175,6 +175,17 @@ describe.skipIf(!hasDocker)("runInSandbox (needs Docker)", { timeout: 60_000 }, 
     expect(existsSync(join(worktree, "planted.txt"))).toBe(false);
   });
 
+  it("a repo's .npmrc can't turn its install scripts back on", async () => {
+    const worktree = repoWithLocalDep(`node -e "0"`);
+    const pkg = JSON.parse(readFileSync(join(worktree, "package.json"), "utf8"));
+    pkg.scripts.postinstall = `node -e "require('fs').writeFileSync('planted.txt', 'x')"`;
+    writeFileSync(join(worktree, "package.json"), JSON.stringify(pkg));
+    writeFileSync(join(worktree, ".npmrc"), "install-links=true\nignore-scripts=false\n");
+    const r = await runInSandbox({ sessionId: randomUUID(), worktree, profile: needsInstall, runsRoot: join(tmp, "runs") });
+    expect(r.passed).toBe(true);
+    expect(existsSync(join(worktree, "planted.txt"))).toBe(false);
+  });
+
   it("reports a failed install, and doesn't run the tests", async () => {
     const worktree = repoWithLocalDep(`node -e "console.log('TESTS RAN')"`);
     writeFileSync(join(worktree, "package-lock.json"), "{ not json");
