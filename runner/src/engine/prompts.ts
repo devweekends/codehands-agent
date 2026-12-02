@@ -3,7 +3,7 @@ import type { SandboxResult } from "../runtime/sandbox.js";
 import { DATA_RULE, fence } from "../untrusted.js";
 
 // What each step asks. Pure functions, so a test can read every prompt without a model.
-// Caps keep each prompt well under Windows' 32,767-character command line.
+// Every character costs tokens, so what goes into each prompt is capped.
 
 export const MAX_FILES = 200;
 export const MAX_PATCH = 12_000;
