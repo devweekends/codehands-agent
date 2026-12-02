@@ -12,9 +12,10 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import type { RunnerEvent } from "@codehands/contracts";
-import { createCannedModel, createEngine, createRunner, type ModelClient } from "../src/index.js";
+import { createCannedModel, createEngine, createRunner, toolAgentCommand, toolAgentResumeCommand, type ModelClient } from "../src/index.js";
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith("--"));
+const own = flags.includes("--own-hands");
 const [repoPath = join(homedir(), "codehands-fixtures", "date-bug"), prompt = "Fix the failing test. Run npm test to check."] =
     process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const free = flags.includes("--free");
@@ -40,9 +41,19 @@ setTimeout(()=>{
   process.stdout.write(lines.slice(2).join("\\n"));
 },${slow ? 10_000 : 0});`;
 const standIn = () => ({ file: process.execPath, args: ["-e", replay, recording] });
-const runner = free ? createRunner({ agentCommand: standIn, resumeCommand: standIn }) : undefined;
+const runner = free ? createRunner({ agentCommand: standIn, resumeCommand: standIn })
+    : own ? createRunner({ agentCommand: toolAgentCommand(), resumeCommand: toolAgentResumeCommand() })
+        : undefined;
 
 const engine = createEngine({ runner, model: free || flags.includes("--canned") ? thinking : undefined });
+
+// near the other flags:
+
+// import: add toolAgentCommand and toolAgentResumeCommand
+
+// where the runner is chosen (was: const runner = free ? createRunner({ … }) : undefined;):
+
+// in the engine.start({ … }) call, add the implement model (an API id, not "sonnet"):
 
 function print(e: RunnerEvent) {
     const p = e.payload;
@@ -90,5 +101,5 @@ if (flags.includes("--recover")) {
 } else {
     const sessionId = randomUUID();
     console.log(`pid ${process.pid} · session ${sessionId}${slow ? " · slow: kill me halfway, then run with --recover" : ""}\n`);
-    if (!(await watch(sessionId, engine.start({ sessionId, repoPath, prompt, agent: "codehands", model: "sonnet", budgetUsd: 0.5 })))) process.exit(1);
+    if (!(await watch(sessionId, engine.start({ sessionId, repoPath, prompt, agent: "codehands", model: "sonnet", budgetUsd: 0.5, models: own ? { implement: "deepseek-flash" } : undefined })))) process.exit(1);
 }
