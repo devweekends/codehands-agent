@@ -56,8 +56,9 @@ export function claudeResumeArgs(sessionId: string, prompt: string, budgetUsd = 
 // A line that is not JSON becomes a `message` with the raw text. Always keep `raw`.
 // One line can hold several content blocks, so this returns a list.
 
-const READ_TOOLS = new Set(["Read", "Glob", "Grep"]);
-const CHANGE_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+// The last of each list are our own tools (Task 7), printed by the tool agent (Task 8).
+const READ_TOOLS = new Set(["Read", "Glob", "Grep", "read_file", "list_dir", "search"]);
+const CHANGE_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch"]);
 const COMMAND_TOOLS = new Set(["Bash", "PowerShell"]);
 const TEST_COMMAND = /\b(npm|pnpm|yarn)( run)? test\b|\bnode --test\b|\b(vitest|jest|pytest)\b/;
 // Exit codes can hide behind a pipe (`npm test | tail`), so the output is checked too.
@@ -113,10 +114,12 @@ export function parseClaudeLine(line: string, seq: EventSequence, state = newCla
       const input: Json = b.input ?? {};
       state.tools.set(b.id, { name: b.name, command: input.command });
       if (READ_TOOLS.has(b.name)) {
-        return [seq.next("file.read", { path: input.file_path ?? input.path ?? ".", pattern: input.pattern, tool: b.name }, o)];
+        return [seq.next("file.read", { path: input.file_path ?? input.path ?? ".", pattern: input.pattern ?? input.query, tool: b.name }, o)];
       }
       if (CHANGE_TOOLS.has(b.name)) {
-        return [seq.next("file.changed", { path: input.file_path ?? input.notebook_path, tool: b.name }, o)];
+        // apply_patch names its files inside the patch: one event per file.
+        const paths = b.name === "apply_patch" ? patchPaths(input.patch) : [input.file_path ?? input.notebook_path];
+        return paths.map((path) => seq.next("file.changed", { path, tool: b.name }, o));
       }
       if (COMMAND_TOOLS.has(b.name)) {
         return [seq.next("command.started", { command: input.command, tool: b.name }, o)];
@@ -175,4 +178,10 @@ function resultText(content: unknown): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) return content.map((c) => (typeof c?.text === "string" ? c.text : "")).join("\n");
   return "";
+}
+
+// "*** Update File: src/a.js" -> "src/a.js". A patch the model got wrong still shows what it tried to touch.
+function patchPaths(patch: unknown): string[] {
+  if (typeof patch !== "string") return [];
+  return [...patch.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)].map((m) => m[1]!.trim());
 }

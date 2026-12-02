@@ -13,3 +13,8 @@ export { createEngine, modelFor, DEFAULT_MODEL, type EngineOptions } from "./eng
 export { createClaudeModel, createCannedModel, claudeModelArgs, parseClaudeJson, type ModelClient, type ModelRequest, type ModelReply, type ClaudeModelOptions } from "./engine/model.js";
 export { analyzePrompt, planPrompt, implementPrompt, reviewPrompt, parseVerdict, type Prompt, type Verdict } from "./engine/prompts.js";
 export { RunStore, type RunState } from "./engine/run-store.js";
+export { runTool, TOOLS, type ToolResult } from "./tools/index.js";
+export { createScriptedModel, call, type ToolModel, type Turn, type ToolCall } from "./agents/model.js";
+export { runToolLoop, LOOP_LIMITS, type LoopEnd, type LoopLimits, type LoopResult } from "./agents/loops.js";
+export { runToolAgent, type ToolAgentOptions, type ToolAgentResult } from "./agents/tools-agent.js";
+export { toolAgentCommand, toolAgentResumeCommand } from "./agents/command.js";
